@@ -11,12 +11,12 @@ par(mar = c(5, 4, 4, 2) + 0.1)
 
 RDS_PATH        <- "gold_covariates.rds"
 DATASET_NAME    <- "trial_data"          # "trial_data" or "rwd_data"
-FUTURE_OBS_COL  <- "future_observation"  # adjust if PatientProfiles uses another name
-TREATMENT_REF_1 <- 1L                    # cohort_definition_id recoded to treatment = 1
-# Confirmed: 1 = rt_optima_pc_trial (EBRT), 2 = rp_optima_pc_trial (radical prostatectomy)
+FUTURE_OBS_COL  <- "future_observation"  
+TREATMENT_REF_1 <- 2L                  
+# treatment=1 = RP, treatment=0 = EBRT 
 PCA_MAX_COMPONENTS <- 15
 
-GROUP_LABELS <- c("Prostatectomy (0)", "EBRT (1)")
+GROUP_LABELS <- c("EBRT (0)", "Prostatectomy (1)")
 GROUP_COLORS <- c("firebrick", "steelblue")
 
 # QC
@@ -24,11 +24,11 @@ GROUP_COLORS <- c("firebrick", "steelblue")
 gold <- readRDS(RDS_PATH)
 data <- gold[[DATASET_NAME]]
 
-cat("Rows:", nrow(data), "\n")
-cat("Columns:", ncol(data), "\n")
-cat("Duplicated person_id:", sum(duplicated(data$person_id)), "\n")
+cat(nrow(data))
+cat(ncol(data))
+cat("Duplicated person_id:", sum(duplicated(data$person_id)))
 
-cat("Treatment distribution before:")
+cat("Treatment distribution before")
 print(table(data$cohort_definition_id))
 
 cat("Missing age:", sum(is.na(data$age)))
@@ -41,7 +41,7 @@ cov_values <- data |>
   summarise(across(everything(), ~ all(.x %in% c(0L, 1L)))) |>
   unlist()
 
-cat("Non-binary covariates:", sum(!cov_values))
+cat("Non-binary covariates", sum(!cov_values))
 
 prevalence <- data |>
   select(all_of(cov_check_cols)) |>
@@ -205,7 +205,7 @@ print(summary(data$or_pca))
 
 print(broom::tidy(ps_pca, exponentiate = TRUE, conf.int = TRUE), n = Inf)
 
-# PCA plot 1: cumulative variance
+# PCA cumulative variance
 plot(
   seq_along(var_explained),
   var_explained,
@@ -217,7 +217,7 @@ plot(
 abline(h = 0.90, lty = 2)
 abline(v = n_components, lty = 2)
 
-# PCA plot 2: first two PCs by treatment
+# PCA first two PCs by treatment
 pca_plot <- as.data.frame(pca_fit$x[, 1:2])
 pca_plot$treatment <- factor(y, levels = c(0, 1), labels = GROUP_LABELS)
 
@@ -315,7 +315,7 @@ print(summary(data$or_ae))
 
 print(broom::tidy(ps_ae, exponentiate = TRUE, conf.int = TRUE), n = Inf)
 
-# Autoencoder plot: first two encoded dimensions, same as PCA scatter
+# Autoencoder
 ae_plot <- as.data.frame(encoded_features[, 1:2])
 colnames(ae_plot) <- c("AE1", "AE2")
 
@@ -343,9 +343,9 @@ print(head(comparison, 10))
 
 print(cor(comparison |> select(starts_with("or_")), use = "pairwise.complete.obs"))
 
-boxplot(or_logistic ~ treatment, data = data, main = "Logistic OR by treatment (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "Odds ratio (log scale)", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
-boxplot(or_pca ~ treatment, data = data, main = "PCA + logistic OR by treatment (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "Odds ratio (log scale)", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
-boxplot(or_ae ~ treatment, data = data, main = "Autoencoder + logistic OR by treatment (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "Odds ratio (log scale)", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
+boxplot(or_logistic ~ treatment, data = data, main = "Logistic OR (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "OR ", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
+boxplot(or_pca ~ treatment, data = data, main = "PCA + logistic OR (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "OR", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
+boxplot(or_ae ~ treatment, data = data, main = "Autoencoder + logistic (EBRT vs Prostatectomy)", xlab = "Treatment", ylab = "OR", log = "y", col = GROUP_COLORS, names = GROUP_LABELS)
 
 #WEIGHTS
 #   EBRT (treatment=1):          weight = 1 / (1 + OR)   [= 1 - ps]
@@ -409,7 +409,7 @@ plot(
   lwd = 2,
   xlab = "Days from cohort_start_date",
   ylab = "Survival",
-  main = "Kaplan-Meier: survival by treatment (EBRT vs Prostatectomy)"
+  main = "KM: survival by treatment (EBRT vs Prostatectomy)"
 )
 legend("bottomleft",
        legend = GROUP_LABELS,
