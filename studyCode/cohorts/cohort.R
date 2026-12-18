@@ -46,6 +46,9 @@ codelist_treatment <- list("ebrt" = codelist$ebrt, "radical_prostatectomy" = cod
 codelist_early_stage <- list("t1_t2" = c(codelist$t1, codelist$t2), "stage1_2" = codelist$stage1_2)
 codelist_advanced_stage <- list("t3_t4" = codelist$t3_t4, "stage3_4" = codelist$stage3_4)
 
+# negative control outcomes: one csv per outcome in the NCO folder
+codelist_nco <- omopgenerics::importCodelist(file.path(getwd(), "NCO"), "csv")
+
 if (grepl("gold", dbName)) {
   dir_excluded_subjects <- file.path(getwd(), "cdm_gold_p22_001867_person_id_all.csv")
   excluded_subjects <- utils::read.csv(dir_excluded_subjects, header = TRUE)$person_id
@@ -68,7 +71,7 @@ cdm$prostate_cancer_age_50_69 <- CohortConstructor::conceptCohort(cdm,
                                          minPriorObservation = 365,
                                          indexDate = "cohort_start_date")
 
-omopgenerics::logMessage("PSA")
+omopgenerics::logMessage("Building PSA measurements cohort")
 cdm[["psa_values"]] <- cdm$measurement |>
   dplyr::filter(.data$measurement_concept_id %in% codelist$psa) |>
   dplyr::select("person_id", "measurement_date", "value_as_number") |>
@@ -135,7 +138,7 @@ cdm$psa_trial <- cdm$psa_values_trial |>
   dplyr::filter(.data$psa_value <= 19.99 & .data$psa_value >= 3) |>
   dplyr::compute(name = "psa_trial")
 
-
+omopgenerics::logMessage("Building early-stage cohort")
 cdm$early_stage <- CohortConstructor::conceptCohort(cdm, conceptSet = codelist_early_stage, name = "early_stage") |>
   PatientProfiles::addConceptIntersectDate(conceptSet = list("treatment" = unname(unlist(codelist_treatment))),
                                            nameStyle = "treatment_date", name = "early_stage")
@@ -158,7 +161,7 @@ cdm$early_stage_rwd <- cdm$early_stage |>
                                              name = "early_stage_rwd") |>
   CohortConstructor::unionCohorts(name = "early_stage_rwd")
 
-
+omopgenerics::logMessage("Building advanced-stage cohort")
 cdm$advanced_stage <- CohortConstructor::conceptCohort(cdm, conceptSet = codelist_advanced_stage, name = "advanced_stage") |>
   PatientProfiles::addConceptIntersectDate(conceptSet = list("treatment" = unname(unlist(codelist_treatment))),
                                            nameStyle = "{concept_name}_date", name = "advanced_stage")
@@ -181,7 +184,7 @@ cdm$advanced_stage_rwd <- cdm$advanced_stage |>
                                              name = "advanced_stage_rwd") |>
   CohortConstructor::unionCohorts(name = "advanced_stage_rwd")
 
-
+omopgenerics::logMessage("Instatiating trial cohort with all eligibility checks")
 cdm$optima_pc_trial <- CohortConstructor::conceptCohort(cdm, conceptSet = codelist_treatment, name = "optima_pc_trial") |>
   CohortConstructor::requireIsFirstEntry() |>
   dplyr::compute(name = "optima_pc_trial_tmp") |>
@@ -301,18 +304,18 @@ cdm$optima_pc_trial <- CohortConstructor::conceptCohort(cdm, conceptSet = codeli
   CohortConstructor::renameCohort(cohortId = c("ebrt", "radical_prostatectomy"),
                                   newCohortName = c("rt_optima_pc_trial", "rp_optima_pc_trial"))
 
-
+omopgenerics::logMessage("Completed: optima_pc_trial")
 
 print(omopgenerics::settings(cdm$optima_pc_trial)) 
 
-
+omopgenerics::logMessage("Adding age and death columns to optima_pc_trial")
 cdm$optima_pc_trial <- cdm$optima_pc_trial |>
   PatientProfiles::addAge(indexDate = "cohort_start_date", name = "optima_pc_trial") |>
   PatientProfiles::addDeathDate(name = "optima_pc_trial") |>
   PatientProfiles::addDeathDays(name = "optima_pc_trial") |>
   PatientProfiles::addFutureObservation(indexDate = "cohort_start_date", name = "optima_pc_trial")
 
-
+omopgenerics::logMessage("Constructing rwd cohort with eligibility checks")
 cdm$optima_pc_rwd <- CohortConstructor::conceptCohort(cdm, conceptSet = codelist_treatment, name = "optima_pc_rwd") |>
   CohortConstructor::requireSex(sex = "Male") |>
   CohortConstructor::requireIsFirstEntry() |>
@@ -357,7 +360,7 @@ cdm$optima_pc_rwd <- CohortConstructor::conceptCohort(cdm, conceptSet = codelist
   CohortConstructor::renameCohort(cohortId = c("ebrt", "radical_prostatectomy"),
                                   newCohortName = c("rt_optima_pc_rwd", "rp_optima_pc_rwd"))
 
-
+omopgenerics::logMessage("Completed: optima_pc_rwd")
 
 omopgenerics::logMessage("Adding age and death columns to optima_pc_rwd")
 cdm$optima_pc_rwd <- cdm$optima_pc_rwd |>
@@ -403,14 +406,16 @@ cdm$optima_pc_rwd_70_inf_2010_2020 <- cdm$optima_pc_rwd_70_inf |>
   CohortConstructor::renameCohort(cohortId = c("rt_optima_pc_rwd_70_inf", "rp_optima_pc_rwd_70_inf"),
                                   newCohortName = c("rt_optima_pc_rwd_70_inf_2010_2020", "rp_optima_pc_rwd_70_inf_2010_2020"))
 
+omopgenerics::logMessage("All cohort constructions finished")
 
 # extracting drugs and conditions of covariates
+# ara es fa per cada cohort per separat, amb el seu propi llindar del 0.5%
 
 build_covariates_for_cohort <- function(cdm, cohort_table, table_label) {
   
   logMessage(paste0("Building covariates for: ", table_label))
   
-  tp <- tmpPrefix() # table creation with a common prefix
+  tp <- tmpPrefix() # table creation with a common prefix. All tables will start in the same way.
   nm <- uniqueTableName(prefix = tp)
   
   individuals <- cohort_table |>
@@ -422,6 +427,8 @@ build_covariates_for_cohort <- function(cdm, cohort_table, table_label) {
   minRecords <- individuals |>
     tally() |>
     pull() * 0.005
+  # condicio de que tots els individus que tinguin menys d'aquest 0.5% fora
+  # (calculat sobre aquesta cohort en concret, no sobre la poblacio base)
   
   logMessage("Extract conditions")
   conditions <- cdm$condition_occurrence |>
@@ -454,8 +461,8 @@ build_covariates_for_cohort <- function(cdm, cohort_table, table_label) {
     distinct(person_id, concept_id, window) |>
     collect()
   
-
-
+  # conditions, ho puc guardar en csv i després fer servir python
+  logMessage("Extract drugs")
   drugs <- cdm$drug_exposure |>
     select("person_id", "concept_id" = "drug_concept_id", "drug_exposure_start_date") |>
     inner_join(
@@ -540,7 +547,7 @@ build_covariates_for_cohort <- function(cdm, cohort_table, table_label) {
     left_join(covariate_matrix, by = "person_id") |>
     mutate(across(-person_id, ~ tidyr::replace_na(.x, 0L)))
   
-
+  logMessage("Joining covariates to cohort")
   
   final_data <- cohort_table |>
     collect() |>
@@ -557,9 +564,62 @@ build_covariates_for_cohort <- function(cdm, cohort_table, table_label) {
   )
 }
 
+# first date after the index date of each negative control outcome
+
+build_nco_dates <- function(cdm, cohort_table, codelists) {
+  
+  logMessage("Building negative control outcome dates")
+  
+  tp <- tmpPrefix()
+  
+  individuals <- cohort_table |>
+    rename("person_id" = "subject_id") |>
+    select("person_id", "cohort_start_date") |>
+    distinct() |>
+    compute(name = uniqueTableName(prefix = tp))
+  
+  # the concepts of each outcome and all their descendants
+  descendants <- cdm$concept_ancestor |>
+    filter(ancestor_concept_id %in% !!unique(unlist(codelists))) |>
+    select("ancestor_concept_id", "descendant_concept_id") |>
+    collect()
+  
+  # first date of each condition after the index date
+  events <- cdm$condition_occurrence |>
+    select("person_id", "concept_id" = "condition_concept_id", "condition_start_date") |>
+    filter(concept_id %in% !!unique(descendants$descendant_concept_id)) |>
+    inner_join(individuals, by = "person_id") |>
+    filter(condition_start_date > cohort_start_date) |>
+    group_by(person_id, concept_id) |>
+    summarise(first_date = min(condition_start_date, na.rm = TRUE), .groups = "drop") |>
+    collect() |>
+    mutate(person_id = as.numeric(person_id), first_date = as.Date(first_date))
+  
+  nco_dates <- individuals |>
+    select("person_id") |>
+    distinct() |>
+    collect() |>
+    mutate(person_id = as.numeric(person_id))
+  
+  for (nm in names(codelists)) {
+    concepts <- descendants$descendant_concept_id[descendants$ancestor_concept_id %in% codelists[[nm]]]
+    fd <- events |>
+      filter(concept_id %in% concepts) |>
+      group_by(person_id) |>
+      summarise(first_date = min(first_date), .groups = "drop")
+    nco_dates[[nm]] <- fd$first_date[match(nco_dates$person_id, fd$person_id)]
+  }
+  
+  CDMConnector::dropSourceTable(cdm, dplyr::starts_with(tp))
+  
+  nco_dates
+}
+
 # cohorts
 result_trial <- build_covariates_for_cohort(cdm, cdm$optima_pc_trial, "optima_pc_trial")
 result_rwd   <- build_covariates_for_cohort(cdm, cdm$optima_pc_rwd, "optima_pc_rwd")
+
+nco_dates_trial <- build_nco_dates(cdm, cdm$optima_pc_trial, codelist_nco)
 
 # subgroups per age
 result_rwd_50_69  <- build_covariates_for_cohort(cdm, cdm$optima_pc_rwd_50_69, "optima_pc_rwd_50_69")
@@ -577,6 +637,7 @@ result_rwd_70_inf_2010_2020 <- build_covariates_for_cohort(cdm, cdm$optima_pc_rw
 saveRDS(
   list(
     trial_data                = result_trial$data,
+    nco_dates_trial           = nco_dates_trial,
     rwd_data                  = result_rwd$data,
     rwd_data_50_69             = result_rwd_50_69$data,
     rwd_data_70_inf            = result_rwd_70_inf$data,
@@ -603,7 +664,7 @@ saveRDS(
     covariatesNames_rwd_50_69_2010_2020 = result_rwd_50_69_2010_2020$covariatesNames,
     covariatesNames_rwd_70_inf_2010_2020 = result_rwd_70_inf_2010_2020$covariatesNames
   ),
-  "covariates.rds"
+  "aruum_covariates.rds"
 )
 
 

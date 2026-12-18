@@ -1,0 +1,4 @@
+"Weighting","|SMD| > 0.1","Total","Percent"
+"Unweighted",118,2089,"5.6"
+"Overlap weights, PCA",63,2089,"3.0"
+"Overlap weights, autoencoder",54,2089,"2.6"

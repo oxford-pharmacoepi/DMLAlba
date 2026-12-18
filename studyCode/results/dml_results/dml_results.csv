@@ -1,0 +1,25 @@
+"selection","input","cap","lambda","scope","n_vars","PSmod","HR","CI_low","CI_high"
+"cov_none_lambda.min_all","cov","none","min","All patients",139,"logit",0.524245107810029,0.128961465543995,2.13112445569246
+"cov_none_lambda.min_all","cov","none","min","All patients",139,"RF",2.62275429681293,1.26288776011427,5.44691327187166
+"cov_none_lambda.min_all","cov","none","min","All patients",139,"twang",0.559174113720041,0.350124048318324,0.893042597206335
+"cov_none_lambda.min_group","cov","none","min","By age group",213,"logit",0.916651593615689,0.281395115331767,2.98601538654117
+"cov_none_lambda.min_group","cov","none","min","By age group",213,"RF",0.893914722283418,0.578211779507318,1.38199109571223
+"cov_none_lambda.min_group","cov","none","min","By age group",213,"twang",0.740712399301194,0.403815085793712,1.35867845897865
+"cov_none_lambda.1se_all","cov","none","1se","All patients",31,"logit",0.5636094691949,0.0618248484760482,5.1379929202612
+"cov_none_lambda.1se_all","cov","none","1se","All patients",31,"RF",0.972107440661881,0.611118926254718,1.54633220407956
+"cov_none_lambda.1se_all","cov","none","1se","All patients",31,"twang",0.550587410274878,0.368049610750704,0.823656614484319
+"cov_none_lambda.1se_group","cov","none","1se","By age group",47,"logit",0.696829274009131,0.35708177276895,1.35983148439862
+"cov_none_lambda.1se_group","cov","none","1se","By age group",47,"RF",1.12771677642416,0.601101616926511,2.11569074515394
+"cov_none_lambda.1se_group","cov","none","1se","By age group",47,"twang",0.599568384855875,0.399645401791264,0.899503025700872
+"cov_arm_lambda.min_all","cov","arm","min","All patients",63,"logit",0.458821611088347,0.273289985518908,0.770307299778978
+"cov_arm_lambda.min_all","cov","arm","min","All patients",63,"RF",1.05142801541444,0.690851209917868,1.60020110803567
+"cov_arm_lambda.min_all","cov","arm","min","All patients",63,"twang",0.495341073838191,0.318992696841078,0.769179927506025
+"cov_arm_lambda.min_group","cov","arm","min","By age group",51,"logit",0.725655277820855,0.372475282190771,1.4137195336349
+"cov_arm_lambda.min_group","cov","arm","min","By age group",51,"RF",1.01103692890644,0.559853788746596,1.82582612131832
+"cov_arm_lambda.min_group","cov","arm","min","By age group",51,"twang",0.58809324499584,0.391543724515042,0.883307899361952
+"cov_arm_lambda.1se_all","cov","arm","1se","All patients",31,"logit",0.5636094691949,0.0618248484760482,5.1379929202612
+"cov_arm_lambda.1se_all","cov","arm","1se","All patients",31,"RF",0.972107440661881,0.611118926254718,1.54633220407956
+"cov_arm_lambda.1se_all","cov","arm","1se","All patients",31,"twang",0.550587410274878,0.368049610750704,0.823656614484319
+"cov_arm_lambda.1se_group","cov","arm","1se","By age group",47,"logit",0.696829274009131,0.35708177276895,1.35983148439862
+"cov_arm_lambda.1se_group","cov","arm","1se","By age group",47,"RF",1.12771677642416,0.601101616926511,2.11569074515394
+"cov_arm_lambda.1se_group","cov","arm","1se","By age group",47,"twang",0.599568384855875,0.399645401791264,0.899503025700872

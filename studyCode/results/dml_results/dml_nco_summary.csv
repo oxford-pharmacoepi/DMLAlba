@@ -1,0 +1,4 @@
+"PSmod","n_controls","n_excluding_1","percent","median_HR"
+"RF",64,8,12.5,1
+"logit",64,3,4.7,1.06
+"twang",65,5,7.7,1.06

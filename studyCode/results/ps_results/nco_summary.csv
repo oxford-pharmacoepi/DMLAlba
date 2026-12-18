@@ -1,0 +1,4 @@
+"model","n_controls","n_excluding_1","percent","median_HR"
+"ae",66,5,7.6,0.94
+"crude",66,10,15.2,0.88
+"pca",66,6,9.1,0.96
